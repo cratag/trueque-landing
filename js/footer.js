@@ -8,7 +8,7 @@ function createFooter() {
         <a href="terms_and_conditions.html">Términos y Condiciones</a>
       </div>
       <p class="footer-credit">
-        Made by <a href="https://codercoaster.com/" target="_blank" rel="noopener noreferrer">Codercoaster</a>
+        Made by <a href="https://codercoaster.com/?utm_source=trueque&utm_medium=footer" target="_blank" rel="noopener noreferrer">Codercoaster</a>
       </p>
     </div>
   `;
