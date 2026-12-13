@@ -52,6 +52,18 @@
   gap: 1.5rem;
 }
 
+/* Mobile-only brand mark, replaces the hidden phone mockup */
+.hero-logo {
+  display: none;
+}
+
+.hero-logo svg {
+  display: block;
+  height: 100%;
+  overflow: visible;
+  width: 100%;
+}
+
 .hero-title {
   font-size: clamp(2.35rem, 5vw, 4rem);
   font-weight: 700;
@@ -254,6 +266,13 @@
 
   .hero-visual {
     display: none;
+  }
+
+  .hero-logo {
+    display: block;
+    height: 4.5rem;
+    margin-bottom: -0.25rem;
+    width: 4.5rem;
   }
 
   .store-buttons {

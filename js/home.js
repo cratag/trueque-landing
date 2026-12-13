@@ -102,6 +102,84 @@ function setChip(chip, item) {
   chip.replaceChildren(emoji, " " + item[1]);
 }
 
+// Logo intro, in seconds: circle → vertical stem → arrows, with a pause between phases.
+// Every phase has the same springy feel: it grows past its final shape, dips a bit under it and
+// lands on it exactly when its duration ends.
+const LOGO_TIMING = {
+  start: 1,
+  circle: 0.4,
+  pauseAfterCircle: 0.1,
+  stem: 0.4,
+  pauseAfterStem: 0.1,
+  arrows: 0.4,
+};
+
+// How far each phase overshoots its final size (0.1 = 10%). The dip back is about a third of it.
+const LOGO_BOUNCE = {
+  circle: 0.3,
+  stem: 0.1,
+  arrows: 0.06,
+};
+
+// Spring keyframes for the logo's scale: past its size at 45% of the phase, a bit under at 75%,
+// exactly 1 at the end. (ax, ay) say how much each axis takes of the overshoot: a negative one
+// does the opposite, which gives the squash & stretch (e.g. the stem gets thinner as it stretches).
+function springScale(over, ax, ay, firstEase) {
+  const dip = over * 0.35;
+  return {
+    "45%": { scaleX: 1 + over * ax, scaleY: 1 + over * ay, ease: firstEase },
+    "75%": { scaleX: 1 - dip * ax, scaleY: 1 - dip * ay, ease: "sine.inOut" },
+    "100%": { scaleX: 1, scaleY: 1, ease: "sine.inOut" },
+  };
+}
+
+// Builds the logo from its center through a mask of rounded shapes (see createAnimatedLogo).
+// The mask draws the shape; the bounce is done by scaling the whole logo, because the mask can't
+// grow past the logo's outline without being clipped flat.
+// Mask shapes aren't rendered, so GSAP can't measure them for transforms: tween their geometry instead.
+function logoReveal(logo) {
+  const T = LOGO_TIMING;
+  const B = LOGO_BOUNCE;
+  const tl = gsap.timeline();
+  if (!logo) return tl;
+
+  const stem = logo.querySelector(".logo-band--stem");
+  const bars = logo.querySelectorAll(".logo-band--bar");
+  const heads = logo.querySelectorAll(".logo-band--head");
+
+  // Start: the stem mask is a circle exactly as wide as the stem (36) at the logo's center, and the
+  // logo is scaled down to nothing. Bars and arrowheads are collapsed where they'll grow from.
+  gsap.set(logo, { scale: 0 });
+  gsap.set(stem, { attr: { x: 81, y: 82, width: 36, height: 36 } });
+  gsap.set(bars, { attr: { x: 99, width: 0 } });
+  gsap.set(heads[0], { attr: { cx: 135, cy: 44, r: 0 } });
+  gsap.set(heads[1], { attr: { cx: 65, cy: 150.5, r: 0 } });
+
+  // 1. Circle: pops in from nothing, a bit wider than tall at its biggest
+  tl.to(logo, { keyframes: springScale(B.circle, 1.25, 0.75, "power2.out"), duration: T.circle });
+
+  // 2. Stem: the mask reaches its final length at the bounce's peak (45%), so the logo keeps
+  //    stretching taller and thinner for a moment, then settles.
+  //    It rests just inside the outline (x 81–117, y 24.4–170.3), as a clean pill.
+  tl.addLabel("stem", "+=" + T.pauseAfterCircle)
+    .to(stem, { attr: { y: 25, height: 145 }, duration: T.stem * 0.45, ease: "power2.inOut" }, "stem")
+    .to(logo, { keyframes: springScale(B.stem, -0.5, 1, "sine.inOut"), duration: T.stem }, "stem");
+
+  // 3. Arrows: the bars shoot out and the arrowheads bloom from their ends, all landing at the
+  //    bounce's peak; the logo stretches wider and squashes a bit shorter, like an impact.
+  //    Meanwhile, hidden behind the bars, the stem mask widens past the outline so the finished
+  //    logo is fully revealed.
+  const reach = T.arrows * 0.45;
+  tl.addLabel("arrows", "+=" + T.pauseAfterStem)
+    .to(bars, { attr: { x: -5, width: 208 }, duration: reach * 0.7, ease: "power2.in" }, "arrows")
+    .to(stem, { attr: { x: 79, width: 40 }, duration: reach * 0.4, ease: "none" }, "arrows+=" + reach * 0.3)
+    .to(heads[0], { attr: { cx: 170, cy: 47.5, r: 50 }, duration: reach * 0.45, ease: "power2.out" }, "arrows+=" + reach * 0.55)
+    .to(heads[1], { attr: { cx: 30, cy: 152, r: 50 }, duration: reach * 0.45, ease: "power2.out" }, "<")
+    .to(logo, { keyframes: springScale(B.arrows, 1, -0.5, "sine.inOut"), duration: T.arrows }, "arrows");
+
+  return tl;
+}
+
 function introTimeline() {
   const title = document.querySelector(".hero-title");
   const words = splitWords(title);
@@ -147,6 +225,9 @@ function introTimeline() {
       "-=0.6"
     )
     .to(strokes, { strokeDashoffset: 0, duration: 1, stagger: 0.05, ease: "power2.inOut" }, "<");
+
+  // Mobile-only logo: runs alongside the card entrance without pushing the title back
+  tl.add(logoReveal(document.querySelector(".hero-logo svg")), LOGO_TIMING.start);
 
   return tl;
 }
